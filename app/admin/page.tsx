@@ -133,6 +133,7 @@ export default function AdminPanel() {
   const [labsAgotados, setLabsAgotados] = useState<{ laboratorio: string; total: number; en_vitrina: number }[]>([])
   const [busqLab, setBusqLab] = useState("")
   const [guardandoLab, setGuardandoLab] = useState<string | null>(null)
+  const [busqVitrina, setBusqVitrina] = useState("")   // filtrar la lista "En vitrina" (para quitar)
 
   // Pedidos
   const [pedidos, setPedidos] = useState<PedidoAdmin[]>([])
@@ -1138,30 +1139,47 @@ export default function AdminPanel() {
             </div>
 
             {/* Lista actual en vitrina */}
-            <h3 style={{ margin: "26px 0 12px", fontSize: 14, fontWeight: 800, color: "#1a2035" }}>
+            <h3 style={{ margin: "26px 0 10px", fontSize: 14, fontWeight: 800, color: "#1a2035" }}>
               En vitrina {agotados.length > 0 && <span style={{ color: "#64748b", fontWeight: 600 }}>({agotados.length})</span>}
             </h3>
+            {agotados.length > 0 && (
+              <input placeholder="Buscar para quitar — por nombre o laboratorio..." value={busqVitrina} onChange={e => setBusqVitrina(e.target.value)}
+                style={{ width: "100%", padding: "10px 14px", border: "1.5px solid #e2e8f0", borderRadius: 9, fontSize: 13, outline: "none", boxSizing: "border-box", background: "white", marginBottom: 10 }}
+                onFocus={e => (e.target.style.borderColor = "#e8197d")} onBlur={e => (e.target.style.borderColor = "#e2e8f0")} />
+            )}
             {cargandoAgotados ? <Spinner /> : agotados.length === 0 ? (
               <div style={{ background: "white", borderRadius: 12, border: "1px dashed #e2e8f0", padding: "36px 20px", textAlign: "center" }}>
                 <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>Todavía no marcaste ningún producto. Buscá uno arriba y tocá “+ Agregar”.</p>
               </div>
-            ) : (
+            ) : (() => {
+              const f = busqVitrina.trim().toLowerCase()
+              const vitrinaFiltrada = f
+                ? agotados.filter(p => p.nombre.toLowerCase().includes(f) || (p.laboratorio ?? "").toLowerCase().includes(f))
+                : agotados
+              if (vitrinaFiltrada.length === 0) {
+                return <div style={{ background: "white", borderRadius: 12, border: "1px dashed #e2e8f0", padding: "28px 20px", textAlign: "center" }}>
+                  <p style={{ margin: 0, fontSize: 13, color: "#94a3b8" }}>Ninguno en vitrina coincide con “{busqVitrina}”.</p>
+                </div>
+              }
+              return (
               <div style={{ background: "white", borderRadius: 14, boxShadow: "0 2px 12px rgba(0,0,0,0.07)", overflow: "auto" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 520 }}>
+                {f && <div style={{ padding: "8px 16px", fontSize: 12, color: "#64748b", borderBottom: "1px solid #f1f5f9" }}>{vitrinaFiltrada.length} de {agotados.length}</div>}
+                <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 560 }}>
                   <thead>
                     <tr style={{ background: "#f8fafc", borderBottom: "2px solid #e2e8f0" }}>
-                      {["Producto", "Stock", "Precio", ""].map(h => (
+                      {["Producto", "Laboratorio", "Stock", "Precio", ""].map(h => (
                         <th key={h} style={{ padding: "11px 16px", textAlign: "left", fontSize: 10.5, fontWeight: 800, color: "#64748b", textTransform: "uppercase", letterSpacing: 0.6 }}>{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {agotados.map((p, i) => (
+                    {vitrinaFiltrada.map((p, i) => (
                       <tr key={p.id} style={{ borderBottom: "1px solid #f1f5f9", background: i % 2 === 0 ? "white" : "#fafbfc" }}>
                         <td style={{ padding: "11px 16px", fontSize: 13, fontWeight: 700, color: "#1a2035" }}>
                           {p.nombre}
-                          {p.oculto_tienda && <span style={{ marginLeft: 8, fontSize: 11, color: "#b45309" }}>⚠ oculto de la tienda</span>}
+                          {p.oculto_tienda && <span style={{ marginLeft: 8, fontSize: 11, color: "#b45309" }}>⚠ oculto</span>}
                         </td>
+                        <td style={{ padding: "11px 16px", fontSize: 12, fontWeight: 700, color: "#b05070", whiteSpace: "nowrap" }}>{p.laboratorio || "—"}</td>
                         <td style={{ padding: "11px 16px" }}>
                           <span style={{ fontSize: 12, fontWeight: 700, color: p.stock > 0 ? "#16a34a" : "#dc2626" }}>{p.stock}</span>
                         </td>
@@ -1177,7 +1195,8 @@ export default function AdminPanel() {
                   </tbody>
                 </table>
               </div>
-            )}
+              )
+            })()}
           </div>
         )}
 

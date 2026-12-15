@@ -45,17 +45,35 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(labs)
   }
 
-  // ── Búsqueda / lista de marcados ─────────────────────────────────────────
-  let query = db.from("productos").select(SELECT).order("nombre", { ascending: true })
+  // ── Búsqueda por nombre o laboratorio (para agregar de a uno) ────────────
   if (q) {
-    query = query.or(`nombre.ilike.%${q}%,laboratorio.ilike.%${q}%`).limit(50)
-  } else {
-    query = query.eq("mostrar_agotado", true).limit(500)
+    const { data, error } = await db
+      .from("productos")
+      .select(SELECT)
+      .or(`nombre.ilike.%${q}%,laboratorio.ilike.%${q}%`)
+      .order("nombre", { ascending: true })
+      .limit(50)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json(data ?? [])
   }
 
-  const { data, error } = await query
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json(data ?? [])
+  // ── Lista de TODOS los marcados (paginada, puede haber muchos) ────────────
+  const marcados: unknown[] = []
+  let desde = 0
+  while (true) {
+    const { data, error } = await db
+      .from("productos")
+      .select(SELECT)
+      .eq("mostrar_agotado", true)
+      .order("nombre", { ascending: true })
+      .range(desde, desde + 999)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    if (!data || data.length === 0) break
+    marcados.push(...data)
+    if (data.length < 1000) break
+    desde += 1000
+  }
+  return NextResponse.json(marcados)
 }
 
 // ── Acción masiva: agregar/quitar de vitrina todos los de un laboratorio ────
