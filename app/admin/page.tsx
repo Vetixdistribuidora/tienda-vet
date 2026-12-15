@@ -129,6 +129,10 @@ export default function AdminPanel() {
   const [resultadosAgotados, setResultadosAgotados] = useState<ProductoAdmin[]>([])
   const [buscandoAgotados, setBuscandoAgotados] = useState(false)
   const [guardandoAgotado, setGuardandoAgotado] = useState<number | null>(null)
+  // Agregar a vitrina por laboratorio (en masa)
+  const [labsAgotados, setLabsAgotados] = useState<{ laboratorio: string; total: number; en_vitrina: number }[]>([])
+  const [busqLab, setBusqLab] = useState("")
+  const [guardandoLab, setGuardandoLab] = useState<string | null>(null)
 
   // Pedidos
   const [pedidos, setPedidos] = useState<PedidoAdmin[]>([])
@@ -204,7 +208,7 @@ export default function AdminPanel() {
     if (!esAdmin || !token) return
     if (tab === "pedidos" && pedidos.length === 0) cargarPedidos()
     if ((tab === "categorias" || tab === "productos") && productos.length === 0) cargarProductos()
-    if (tab === "agotados") cargarAgotados()
+    if (tab === "agotados") { cargarAgotados(); cargarLabsAgotados() }
     // reset selección al cambiar de tab
     if (tab !== "categorias") setSelectedIds(new Set())
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -280,6 +284,23 @@ export default function AdminPanel() {
     // Reflejar en ambas listas
     setResultadosAgotados(rs => rs.map(p => p.id === id ? { ...p, mostrar_agotado: mostrar } : p))
     cargarAgotados()
+    cargarLabsAgotados()
+  }
+
+  async function cargarLabsAgotados() {
+    const res = await apiFetch("/api/admin/productos-agotados?labs=1")
+    if (res.ok) setLabsAgotados(await res.json())
+  }
+
+  async function marcarLab(laboratorio: string, mostrar: boolean) {
+    setGuardandoLab(laboratorio)
+    const res = await apiFetch("/api/admin/productos-agotados", {
+      method: "POST",
+      body: JSON.stringify({ laboratorio, mostrar }),
+    })
+    setGuardandoLab(null)
+    if (!res.ok) { const b = await res.text(); setApiError(`Laboratorio: ${res.status} — ${b}`); return }
+    await Promise.all([cargarLabsAgotados(), cargarAgotados()])
   }
 
   async function vincular(email: string, clienteId: number | null) {
@@ -1043,8 +1064,9 @@ export default function AdminPanel() {
               </p>
             </div>
 
-            {/* Buscador para agregar */}
-            <input placeholder="Buscar un producto para agregar a la vitrina..." value={busqAgotados} onChange={e => buscarAgotados(e.target.value)}
+            {/* Buscador para agregar (por nombre o laboratorio) */}
+            <h3 style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 800, color: "#1a2035" }}>Agregar un producto</h3>
+            <input placeholder="Buscar por nombre o laboratorio..." value={busqAgotados} onChange={e => buscarAgotados(e.target.value)}
               style={{ width: "100%", padding: "10px 14px", border: "1.5px solid #e2e8f0", borderRadius: 9, fontSize: 13, outline: "none", boxSizing: "border-box", background: "white" }}
               onFocus={e => (e.target.style.borderColor = "#e8197d")} onBlur={e => (e.target.style.borderColor = "#e2e8f0")} />
 
@@ -1059,7 +1081,7 @@ export default function AdminPanel() {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 13, fontWeight: 700, color: "#1a2035" }}>{p.nombre}</div>
                       <div style={{ fontSize: 12, color: "#64748b" }}>
-                        Stock: <span style={{ color: p.stock > 0 ? "#16a34a" : "#dc2626", fontWeight: 700 }}>{p.stock}</span> · {fmt(p.precio_venta)}{p.oculto_tienda ? " · ⚠ oculto de la tienda" : ""}
+                        {p.laboratorio ? <span style={{ color: "#b05070", fontWeight: 700 }}>{p.laboratorio}</span> : "Sin laboratorio"} · Stock: <span style={{ color: p.stock > 0 ? "#16a34a" : "#dc2626", fontWeight: 700 }}>{p.stock}</span> · {fmt(p.precio_venta)}{p.oculto_tienda ? " · ⚠ oculto" : ""}
                       </div>
                     </div>
                     {p.mostrar_agotado ? (
@@ -1074,6 +1096,46 @@ export default function AdminPanel() {
                 ))}
               </div>
             )}
+
+            {/* ── Agregar por laboratorio (en masa) ── */}
+            <h3 style={{ margin: "26px 0 4px", fontSize: 14, fontWeight: 800, color: "#1a2035" }}>Agregar por laboratorio</h3>
+            <p style={{ margin: "0 0 10px", fontSize: 12.5, color: "#64748b" }}>Sumá (o sacá) de una sola vez todos los productos de un laboratorio. Ej: todos los de <b>RASCALS</b>.</p>
+            <input placeholder="Filtrar laboratorio..." value={busqLab} onChange={e => setBusqLab(e.target.value)}
+              style={{ width: "100%", padding: "10px 14px", border: "1.5px solid #e2e8f0", borderRadius: 9, fontSize: 13, outline: "none", boxSizing: "border-box", background: "white" }}
+              onFocus={e => (e.target.style.borderColor = "#e8197d")} onBlur={e => (e.target.style.borderColor = "#e2e8f0")} />
+            <div style={{ marginTop: 8, maxHeight: 300, overflowY: "auto", border: "1px solid #f1f5f9", borderRadius: 10, background: "white", boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>
+              {labsAgotados.length === 0 ? (
+                <div style={{ padding: 16, textAlign: "center", fontSize: 13, color: "#94a3b8" }}>Cargando laboratorios...</div>
+              ) : (() => {
+                const filtrados = labsAgotados.filter(l => l.laboratorio.toLowerCase().includes(busqLab.trim().toLowerCase()))
+                if (filtrados.length === 0) return <div style={{ padding: 16, textAlign: "center", fontSize: 13, color: "#94a3b8" }}>Sin coincidencias</div>
+                return filtrados.slice(0, 80).map((l, i) => {
+                  const guardando = guardandoLab === l.laboratorio
+                  return (
+                    <div key={l.laboratorio} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 16px", borderTop: i > 0 ? "1px solid #f1f5f9" : "none" }}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: "#1a2035", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.laboratorio}</div>
+                        <div style={{ fontSize: 12, color: "#64748b" }}>
+                          {l.total} producto{l.total !== 1 ? "s" : ""} · <span style={{ color: l.en_vitrina > 0 ? "#15803d" : "#94a3b8", fontWeight: 700 }}>{l.en_vitrina} en vitrina</span>
+                        </div>
+                      </div>
+                      {l.en_vitrina < l.total && (
+                        <button onClick={() => marcarLab(l.laboratorio, true)} disabled={guardando}
+                          style={{ fontSize: 12, fontWeight: 800, color: "white", background: "#e8197d", border: "none", borderRadius: 7, padding: "6px 12px", cursor: guardando ? "wait" : "pointer", whiteSpace: "nowrap", flexShrink: 0, opacity: guardando ? 0.6 : 1 }}>
+                          {guardando ? "..." : `+ Agregar ${l.total}`}
+                        </button>
+                      )}
+                      {l.en_vitrina > 0 && (
+                        <button onClick={() => marcarLab(l.laboratorio, false)} disabled={guardando}
+                          style={{ fontSize: 12, fontWeight: 700, color: "#dc2626", background: "white", border: "1.5px solid #fecaca", borderRadius: 7, padding: "6px 12px", cursor: guardando ? "wait" : "pointer", whiteSpace: "nowrap", flexShrink: 0, opacity: guardando ? 0.6 : 1 }}>
+                          Quitar todos
+                        </button>
+                      )}
+                    </div>
+                  )
+                })
+              })()}
+            </div>
 
             {/* Lista actual en vitrina */}
             <h3 style={{ margin: "26px 0 12px", fontSize: 14, fontWeight: 800, color: "#1a2035" }}>

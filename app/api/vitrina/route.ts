@@ -10,13 +10,22 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin"
 // precio/oculto lo aplica la tienda en su pipeline habitual.
 export async function GET() {
   const db = getSupabaseAdmin()
-  const { data, error } = await db
-    .from("productos")
-    .select("id, nombre, precio_venta, stock, categoria, subcategoria, laboratorio, imagen_url, oculto_tienda")
-    .eq("mostrar_agotado", true)
-    .order("nombre")
-    .limit(500)
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json(data ?? [])
+  // Paginado: Supabase devuelve máximo 1000 filas por request, así que traemos
+  // todos los marcados en tandas (puede haber muchos si se agregan labs enteros).
+  const todos: unknown[] = []
+  let desde = 0
+  while (true) {
+    const { data, error } = await db
+      .from("productos")
+      .select("id, nombre, precio_venta, stock, categoria, subcategoria, laboratorio, imagen_url, oculto_tienda")
+      .eq("mostrar_agotado", true)
+      .order("nombre")
+      .range(desde, desde + 999)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    if (!data || data.length === 0) break
+    todos.push(...data)
+    if (data.length < 1000) break
+    desde += 1000
+  }
+  return NextResponse.json(todos)
 }
