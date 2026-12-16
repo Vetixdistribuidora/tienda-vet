@@ -116,6 +116,146 @@ function fmt(n: number) {
   return "$" + n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
+// ── Tema navideño ──────────────────────────────────────────────────────────
+// ⛄ INTERRUPTOR DEL TEMA NAVIDEÑO.
+// Poné  NAVIDAD = true   para PRENDER los adornos (gorro en el logo, guirnalda,
+// nieve cayendo, arbolito, regalos y muñeco en la portada).
+// Poné  NAVIDAD = false  para APAGARLO: la tienda vuelve 100% a la normalidad,
+// sin rastro de nada navideño (no se renderiza ni un adorno).
+const NAVIDAD = true
+// Fondo invernal de la portada cuando el tema está prendido.
+const NAV_GRADIENTE = "linear-gradient(#1a2035 0%, #233059 55%, #334279 100%)"
+
+// Gorrito de Papá Noel que va sobre la "V" del logo (inclinado a la izquierda).
+function GorroVetix() {
+  return (
+    <svg width="34" height="27" viewBox="0 0 42 30" aria-hidden="true"
+      style={{ position: "absolute", top: -11, left: -8, transform: "rotate(-10deg)", pointerEvents: "none", zIndex: 2 }}>
+      <path d="M5 24 Q3 8 21 8 Q35 8 36 20 Q31 16 25 17 Q13 15 8 23 Z" fill="#e23744"/>
+      <path d="M7 22 Q6 11 21 11 Q32 11 35 19 Q25 15 15 18 Q10 20 7 22 Z" fill="#f2525f"/>
+      <ellipse cx="23" cy="24" rx="12" ry="3.6" fill="#fff"/>
+      <ellipse cx="23" cy="23.1" rx="12" ry="2.9" fill="#eef1f7"/>
+      <circle cx="6" cy="23" r="4.2" fill="#fff"/>
+    </svg>
+  )
+}
+
+// Guirnalda de pino (a lo ancho, arriba de la portada).
+function GuirnaldaNavidad() {
+  const scallops = (dip: number) => `q12.5 ${dip} 25 0 `.repeat(16).trim()
+  return (
+    <svg className="nv-garland" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">
+      <path d={`M0 20 ${scallops(17)} L400 0 L0 0 Z`} fill="#1c7340"/>
+      <path d={`M0 15 ${scallops(14)} L400 0 L0 0 Z`} fill="#2e9d58"/>
+      <path d={`M0 15 ${scallops(14)}`} fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".92"/>
+      {[["50","#ef4444"],["125","#ffd23f"],["200","#4fa3e0"],["275","#ec6fa0"],["350","#ef4444"]].map(([x,c]) => (
+        <circle key={x} cx={x} cy="22" r="3.4" fill={c}/>
+      ))}
+    </svg>
+  )
+}
+
+// Nieve cayendo (estática, animada por CSS).
+function NieveNavidad() {
+  const copos = ["❄","•","❅","•","❄","❅","❄","•","❅","❄","❄","❅"]
+  const izq = [5,14,24,34,44,54,64,73,82,91,30,68]
+  const dur = [7,9,8,10,7.5,9,8.5,10,7,9.5,8,9]
+  const del = [0,-3,-5,-1,-6,-2,-4,-7,-2.5,-5.5,-4.5,-6.5]
+  const tam = [11,8,13,8,12,9,12,8,13,9,10,11]
+  return (
+    <div className="nv-snow" aria-hidden="true">
+      {copos.map((c, i) => (
+        <i key={i} style={{ left: `${izq[i]}%`, fontSize: tam[i], animationDuration: `${dur[i]}s`, animationDelay: `${del[i]}s` }}>{c}</i>
+      ))}
+    </div>
+  )
+}
+
+// Adornos colgando de la guirnalda.
+function AdornosColgantes() {
+  const orn: [string, number, string, number][] = [
+    ["14%", 28, "#d4688e", -0.6],
+    ["36%", 18, "#e8c874", -1.6],
+    ["64%", 24, "#5eb8ff", -1.0],
+    ["88%", 34, "#c0392b", -2.0],
+  ]
+  return (
+    <>
+      {orn.map(([left, h, color, delay]) => (
+        <div key={left} className="nv-orn" style={{ left, animationDelay: `${delay}s` }} aria-hidden="true">
+          <div className="s" style={{ height: h }} />
+          <div className="b" style={{ background: color }} />
+        </div>
+      ))}
+    </>
+  )
+}
+
+// Un regalo con moño (colores configurables).
+function RegaloNavidad({ c1, c2, c3 }: { c1: string; c2: string; c3: string }) {
+  return (
+    <>
+      <rect x="7" y="24" width="42" height="28" rx="2.5" fill={c1}/>
+      <path d="M7 24 L13 16 L49 16 L43 24 Z" fill={c2}/>
+      <rect x="25" y="16" width="6" height="36" fill={c3}/>
+      <path d="M28 16 C19 3 8 10 15 15 C19 17.5 25.5 16.5 28 16 Z" fill={c3}/>
+      <path d="M28 16 C37 3 48 10 41 15 C37 17.5 30.5 16.5 28 16 Z" fill={c3}/>
+      <circle cx="28" cy="15.5" r="3.6" fill={c2}/>
+    </>
+  )
+}
+
+// Escena inferior: colinas nevadas + arbolito + regalos + muñeco de nieve.
+function EscenaNavidad() {
+  return (
+    <div className="nv-escena" aria-hidden="true">
+      {/* Colinas nevadas */}
+      <svg className="nv-hills" viewBox="0 0 400 150" preserveAspectRatio="none">
+        <path d="M0,150 L0,86 Q90,52 190,74 Q280,92 400,66 L400,150 Z" fill="#46568f"/>
+        <path d="M0,150 L0,104 Q80,72 170,92 Q260,110 400,86 L400,150 Z" fill="#9aa6d6"/>
+        <path d="M0,150 L0,120 Q70,96 150,110 Q230,124 300,108 Q350,97 400,112 L400,150 Z" fill="#e9eefb"/>
+        <path d="M0,150 L0,132 Q70,114 150,124 Q240,135 320,122 Q360,116 400,126 L400,150 Z" fill="#ffffff"/>
+      </svg>
+
+      {/* Arbolito festoneado con nieve */}
+      <svg className="nv-tree" viewBox="0 0 124 162">
+        <rect x="54" y="140" width="16" height="20" rx="3" fill="#8a5a32"/><rect x="54" y="140" width="8" height="20" rx="3" fill="#6f4624"/>
+        <path d="M62 96 L20 144 q8.4 14 16.8 0 q8.4 14 16.8 0 q8.4 14 16.8 0 q8.4 14 16.8 0 q8.4 14 16.8 0 L62 96 Z" fill="#34ab63"/>
+        <path d="M20 144 q8.4 14 16.8 0 q8.4 14 16.8 0 q8.4 14 16.8 0 q8.4 14 16.8 0 q8.4 14 16.8 0" fill="none" stroke="#fff" strokeWidth="5.5" strokeLinecap="round"/>
+        <path d="M62 60 L30 104 q8 13 16 0 q8 13 16 0 q8 13 16 0 q8 13 16 0 L62 60 Z" fill="#3fbb70"/>
+        <path d="M30 104 q8 13 16 0 q8 13 16 0 q8 13 16 0 q8 13 16 0" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round"/>
+        <path d="M62 30 L40 68 q11 12 22 0 q11 12 22 0 L62 30 Z" fill="#4bca7d"/>
+        <path d="M40 68 q11 12 22 0 q11 12 22 0" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round"/>
+        <path d="M62 8 l4.4 9.6 10.6 1 -8 7.2 2.2 10.4 -9.2-5.4 -9.2 5.4 2.2-10.4 -8-7.2 10.6-1 z" fill="#ffd23f"/>
+        <circle cx="52" cy="56" r="3.4" fill="#ef4444"/><circle cx="72" cy="60" r="3.4" fill="#f0a93c"/>
+        <circle cx="46" cy="92" r="3.8" fill="#4fa3e0"/><circle cx="78" cy="96" r="3.8" fill="#ef4444"/><circle cx="62" cy="84" r="3.4" fill="#ec6fa0"/>
+        <circle cx="40" cy="132" r="4" fill="#f0a93c"/><circle cx="62" cy="126" r="4" fill="#4fa3e0"/><circle cx="84" cy="133" r="4" fill="#ec6fa0"/>
+      </svg>
+
+      {/* Regalos (al lado del arbolito y del muñeco) */}
+      <svg className="nv-gift" style={{ left: 92, width: 40 }} viewBox="0 0 56 54"><RegaloNavidad c1="#e0556f" c2="#ea6e85" c3="#ffe3ea"/></svg>
+      <svg className="nv-gift" style={{ left: 2, width: 34 }} viewBox="0 0 56 54"><RegaloNavidad c1="#4fa3b0" c2="#67c0cd" c3="#dcf4f8"/></svg>
+      <svg className="nv-gift" style={{ right: 80, width: 34 }} viewBox="0 0 56 54"><RegaloNavidad c1="#e0a93c" c2="#f0c050" c3="#fff2cf"/></svg>
+
+      {/* Muñeco de nieve con gorrito */}
+      <svg className="nv-snowman" viewBox="0 0 70 100">
+        <path d="M14 70 L1 63 M7 66 L3 58" stroke="#8a5a32" strokeWidth="2.4" strokeLinecap="round" fill="none"/>
+        <path d="M56 70 L69 63 M63 66 L67 58" stroke="#8a5a32" strokeWidth="2.4" strokeLinecap="round" fill="none"/>
+        <circle cx="35" cy="76" r="22" fill="#f6faff"/><path d="M35 54 a22 22 0 0 0 0 44 a22 22 0 0 1 0-44" fill="#e3ebf7"/>
+        <circle cx="35" cy="44" r="15" fill="#f6faff"/><path d="M35 29 a15 15 0 0 0 0 30 a15 15 0 0 1 0-30" fill="#e3ebf7"/>
+        <rect x="21" y="55" width="28" height="7" rx="3.5" fill="#d94f4f"/><rect x="41" y="59" width="7" height="17" rx="3.5" fill="#c4403f"/>
+        <circle cx="30" cy="42" r="1.9" fill="#2a2a33"/><circle cx="40" cy="42" r="1.9" fill="#2a2a33"/>
+        <path d="M35 45 L47 47.5 L35 50 Z" fill="#f0892e"/>
+        <circle cx="35" cy="72" r="1.9" fill="#2a2a33"/><circle cx="35" cy="81" r="1.9" fill="#2a2a33"/>
+        <path d="M21 33 Q23 15 40 16 Q53 17 55 28 Q50 24 44 25 Q33 22 26 32 Z" fill="#e23744"/>
+        <path d="M22 32 Q24 19 39 20 Q50 21 53 28 Q44 24 34 27 Q27 29 22 32 Z" fill="#f2525f"/>
+        <ellipse cx="33" cy="33" rx="14" ry="4" fill="#fff"/><ellipse cx="33" cy="32.2" rx="14" ry="3.2" fill="#eef1f7"/>
+        <circle cx="55" cy="27" r="4.3" fill="#fff"/>
+      </svg>
+    </div>
+  )
+}
+
 // ── Logo ─────────────────────────────────────────────────────────────────────
 
 function LogoMarca({ height = 46 }: { height?: number }) {
@@ -1770,7 +1910,8 @@ export default function Tienda() {
           </button>
 
           {/* Logo — click va al inicio */}
-          <button onClick={() => irAInicio()} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", lineHeight: 0, flexShrink: 0 }}>
+          <button onClick={() => irAInicio()} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", lineHeight: 0, flexShrink: 0, position: "relative" }}>
+            {NAVIDAD && <GorroVetix />}
             <LogoMarca height={70} />
           </button>
 
@@ -1879,8 +2020,14 @@ export default function Tienda() {
       {vistaHome && (
         <div>
 
+          {/* ── PORTADA (con tema navideño opcional) ──────────────────────── */}
+          <div style={{ position: "relative", overflow: "hidden", ...(NAVIDAD ? { background: NAV_GRADIENTE } : {}) }}>
+          {NAVIDAD && <GuirnaldaNavidad />}
+          {NAVIDAD && <AdornosColgantes />}
+          {NAVIDAD && <NieveNavidad />}
+
           {/* ── VER CATÁLOGO (arriba) ─────────────────────────────────────── */}
-          <div style={{ background: "#1a2035", padding: "26px 20px 8px", textAlign: "center" }}>
+          <div style={{ background: NAVIDAD ? "transparent" : "#1a2035", padding: NAVIDAD ? "58px 20px 8px" : "26px 20px 8px", textAlign: "center", position: "relative", zIndex: 5 }}>
             <button onClick={() => verCatalogo("")}
               style={{ display: "inline-flex", alignItems: "center", gap: 12, padding: "18px 48px", borderRadius: 16, background: "#d4688e", color: "white", border: "none", fontSize: 18, fontWeight: 900, cursor: "pointer", boxShadow: "0 6px 28px rgba(212,104,142,0.5)", transition: "background 0.15s, transform 0.12s, box-shadow 0.15s" }}
               onMouseEnter={e => { e.currentTarget.style.background = "#b05070"; e.currentTarget.style.transform = "scale(1.03)"; e.currentTarget.style.boxShadow = "0 8px 36px rgba(212,104,142,0.6)" }}
@@ -1890,7 +2037,7 @@ export default function Tienda() {
           </div>
 
           {/* ── HERO ─────────────────────────────────────────────────── */}
-          <div style={{ background: "#1a2035" }}>
+          <div style={{ background: NAVIDAD ? "transparent" : "#1a2035", position: "relative", zIndex: 5 }}>
             {/* Cuerpo del hero */}
             <div style={{ padding: "20px 24px 24px", textAlign: "center", maxWidth: 680, margin: "0 auto" }}>
               <h1 style={{ margin: "0 0 10px", fontSize: "clamp(14px, 4.3vw, 32px)", fontWeight: 900, color: "white", lineHeight: 1.2, whiteSpace: "nowrap" }}>
@@ -1924,8 +2071,10 @@ export default function Tienda() {
                 </button>
               </div>
             </div>
+            {/* Escena navideña (colinas + arbolito + regalos + muñeco) */}
+            {NAVIDAD && <EscenaNavidad />}
             {/* Barra de stats (abajo) */}
-            <div style={{ background: "linear-gradient(90deg, #b05070, #d4688e, #c97b9e, #b05070)", backgroundSize: "200% 100%", padding: "10px 24px", display: "flex", justifyContent: "center", gap: 36, flexWrap: "wrap" }}>
+            <div style={{ background: "linear-gradient(90deg, #b05070, #d4688e, #c97b9e, #b05070)", backgroundSize: "200% 100%", padding: "10px 24px", display: "flex", justifyContent: "center", gap: 36, flexWrap: "wrap", position: "relative", zIndex: 5 }}>
               {[
                 { n: `+${productos.length}`, label: "productos" },
                 { n: `+${laboratorios.length}`, label: "laboratorios" },
@@ -1937,6 +2086,7 @@ export default function Tienda() {
                 </div>
               ))}
             </div>
+          </div>
           </div>
 
           {/* ── PROMOCIONES (FLYERS) ──────────────────────────────────────── */}
