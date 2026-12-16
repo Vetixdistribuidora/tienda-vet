@@ -174,10 +174,10 @@ function NieveNavidad() {
 // Adornos colgando de la guirnalda.
 function AdornosColgantes() {
   const orn: [string, number, string, number][] = [
-    ["14%", 28, "#d4688e", -0.6],
-    ["36%", 18, "#e8c874", -1.6],
-    ["64%", 24, "#5eb8ff", -1.0],
-    ["88%", 34, "#c0392b", -2.0],
+    ["14%", 40, "#d4688e", -0.6],
+    ["36%", 30, "#e8c874", -1.6],
+    ["64%", 36, "#5eb8ff", -1.0],
+    ["88%", 46, "#c0392b", -2.0],
   ]
   return (
     <>

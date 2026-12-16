@@ -144,7 +144,7 @@ input, textarea, select, button { font-family: inherit; }
   0%, 100% { transform: rotate(-7deg); }
   50%      { transform: rotate(7deg); }
 }
-.nv-orn      { position: absolute; top: 34px; z-index: 10; display: flex; flex-direction: column; align-items: center; transform-origin: top center; animation: nv-sway 3.6s ease-in-out infinite; pointer-events: none; }
+.nv-orn      { position: absolute; top: 22px; z-index: 9; display: flex; flex-direction: column; align-items: center; transform-origin: top center; animation: nv-sway 3.6s ease-in-out infinite; pointer-events: none; }
 .nv-orn .s   { width: 1.5px; background: rgba(255,255,255,.4); }
 .nv-orn .b   { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset -4px -4px 6px rgba(0,0,0,.25); }
 
